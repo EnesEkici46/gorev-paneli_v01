@@ -102,3 +102,7 @@ node test/run.mjs
 ```
 
 Node 24 gerekir. Testlerin bir kısmı kodun gerisinde kaldı: 4a, 13a, 13c, 13d ve 14b şu an başarısız.
+
+## Lisans
+
+[MIT](LICENSE)
