@@ -106,3 +106,7 @@ Node 24 gerekir. Testlerin bir kısmı kodun gerisinde kaldı: 4a, 13a, 13c, 13d
 ## Lisans
 
 [MIT](LICENSE)
+
+## İletişim
+
+Enes Ekici · ekicitech404@gmail.com
