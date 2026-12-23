@@ -1,0 +1,6 @@
+{
+  "name": "gorev-paneli",
+  "version": "0.1.0",
+  "description": "Görev listesi, ilerleme çubuğu, adım süreleri ve canlı araç etkinliği gösteren panel",
+  "types": "./types/index.d.ts"
+}
