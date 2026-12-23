@@ -101,7 +101,7 @@ Mod, Claude Code'un içinde kod çalıştırır. Kurmadan önce `hooks/register.
 node test/run.mjs
 ```
 
-Node 24 gerekir. Testlerin bir kısmı kodun gerisinde kaldı: 4a, 13a, 13c, 13d ve 14b şu an başarısız.
+Node 24 gerekir. `$env:MUT=1` ile çalıştırınca düzeltmeler geri alınır ve testlerin kırmızı çıkması gerekir.
 
 ## Lisans
 

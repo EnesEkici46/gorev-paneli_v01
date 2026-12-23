@@ -15,10 +15,11 @@ const hooks = []
 register((ev, a, b) => hooks.push({ ev, opts: typeof a === 'function' ? null : a, fn: typeof a === 'function' ? a : b }))
 const find = (ev, cmd) => hooks.find(h => h.ev === ev && (!cmd || h.opts?.command === cmd))
 
-function mk(sid = 'sA', shared = null) {
+// Her oturumun $.state'i ayrıdır: her mk kendi deposunu alır.
+function mk(sid = 'sA') {
   let t = 1_000_000
   const timers = []
-  const s = shared ?? new Map()
+  const s = new Map()
   const noop = new Proxy(() => noop, { get: (_, k) => (k === 'then' ? undefined : noop), apply: async () => undefined })
   const $ = new Proxy({
     __s: s,
@@ -30,7 +31,7 @@ function mk(sid = 'sA', shared = null) {
   return {
     $, s, timers,
     adv: ms => { t += ms }, now: () => t,
-    board: () => { const all = [...s.entries()].filter(([k]) => k.includes('"board"')); return (all.find(([k]) => k.includes('"id":"' + sid + '"')) ?? all[0])?.[1] },
+    board: () => { const all = [...s.entries()].filter(([k]) => k.includes('"board"')); return all[0]?.[1] },
     live: () => timers.filter(x => !x.cancelled),
     async fire(ev, e = {}, cmd) { const h = find(ev, cmd); return h.fn($, e, async x => x) },
     async tickAll() { for (const T of this.live()) await T.fn() },
@@ -62,12 +63,18 @@ const ok = (name, cond, info = '') => { console.log(cond ? 'PASS' : 'FAIL', name
 
 // 4. limit: turn.complete gelmez, 5 dk sessizlik
 { const m = mk(); await m.fire('prompt.submit')
+  await m.fire('tool.call', { tool: 'mcp__gorev-paneli__gorev', tool_use_id: 'g', items: [{ content: 'a', status: 'in_progress' }] })
   m.adv(60_000); await m.tickAll(); ok('4a 1 dk: hâlâ çalışıyor', m.board().isWorking === true)
   m.adv(4 * 60_000); await m.tickAll(); ok('4b 5 dk: hâlâ çalışıyor (eşik tam sınır)', true)
   m.adv(30_000); await m.tickAll()
   ok('4c 5 dk+ sessizlik: durdu', m.board().isWorking === false, JSON.stringify(m.board()))
   ok('4d zamanlayıcı iptal', m.live().length === 0)
   m.adv(600_000); await m.tickAll(); ok('4e sonra tekrar canlanmadı', m.board().isWorking === false) }
+
+// 4f. liste ve araç çağrısı yoksa 30 sn sonra dinlenir
+{ const m = mk(); await m.fire('prompt.submit')
+  m.adv(29_000); await m.tickAll(); ok('4f boş panel 29 sn: çalışıyor', m.board().isWorking === true)
+  m.adv(2_000); await m.tickAll(); ok('4g boş panel 30 sn+: dinlendi', m.board().isWorking === false) }
 
 // 5. çalışan araç varken uzun sessizlik durdurmaz
 { const m = mk(); await m.fire('prompt.submit')
@@ -124,8 +131,8 @@ const ok = (name, cond, info = '') => { console.log(cond ? 'PASS' : 'FAIL', name
   await m.fire('prompt.submit'); await m.fire('classic.StopFailure', { error: 'weird' })
   ok('12b bilinmeyen hata türü durdurdu', m.board().isWorking === false && m.board().endReason === 'API hatası') }
 
-// 13. oturum yalıtımı: iki sohbet, ortak depo
-{ const store = new Map(); const A = mk('chatA', store), Bm = mk('chatB', store)
+// 13. oturum yalıtımı: iki sohbet, ayrı depo, ortak modül
+{ const A = mk('chatA'), Bm = mk('chatB')
   await A.fire('prompt.submit'); await Bm.fire('prompt.submit')
   await A.fire('tool.call', { tool: 'mcp__gorev-paneli__gorev', tool_use_id: 'g', items: [{ content: 'a1', status: 'in_progress' }] })
   ok('13a B panosunda A adımı yok', Bm.board().steps.length === 0, JSON.stringify(Bm.board().steps))
@@ -137,7 +144,7 @@ const ok = (name, cond, info = '') => { console.log(cond ? 'PASS' : 'FAIL', name
   ok('13e zamanlayıcılar ayrı iptal', A.live().length === 0 && Bm.live().length === 0) }
 
 // 14. B'nin sessizliği A'nın zamanlayıcısını/durumunu bozmaz
-{ const store = new Map(); const A = mk('chatA2', store), Bm = mk('chatB2', store)
+{ const A = mk('chatA2'), Bm = mk('chatB2')
   await A.fire('prompt.submit'); await Bm.fire('prompt.submit')
   await Bm.fire('turn.complete', { reason: 'end_turn' })
   ok('14a A zamanlayıcısı hâlâ canlı', A.live().length === 1)
